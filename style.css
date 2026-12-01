@@ -346,3 +346,127 @@ details.adv { margin-bottom: 6px; } details.about { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @keyframes tInTop { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
 @keyframes tOutTop { to { opacity: 0; transform: translateY(-10px) scale(.96); } }
+
+/* ================= NEON GLASS visual layer ================= */
+:root {
+  --bg: #060911; --header: rgba(8, 12, 20, .72); --panel: rgba(17, 24, 36, .62); --card: rgba(255, 255, 255, .035); --card2: rgba(255, 255, 255, .07);
+  --line: rgba(255, 255, 255, .09); --line2: rgba(255, 255, 255, .06); --input: rgba(0, 0, 0, .25);
+  --up: #22e58b; --dn: #ff4d6d; --blue: #4fb3f7; --violet: #9b7bff;
+  --gridline: rgba(255, 255, 255, .045); --watermark: rgba(255, 255, 255, .045);
+  --glow-up: 0 0 18px rgba(34, 229, 139, .45); --glow-dn: 0 0 18px rgba(255, 77, 109, .45);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 20px 50px -20px rgba(0, 0, 0, .7);
+  --aur1: rgba(34, 229, 139, .16); --aur2: rgba(79, 179, 247, .16); --aur3: rgba(155, 123, 255, .14);
+}
+:root[data-theme="light"] {
+  --bg: #eef2f8; --header: rgba(255, 255, 255, .75); --panel: rgba(255, 255, 255, .72); --card: rgba(20, 40, 80, .035); --card2: rgba(20, 40, 80, .07);
+  --line: rgba(20, 40, 80, .10); --line2: rgba(20, 40, 80, .06); --input: rgba(255, 255, 255, .8); --violet: #6a4ee0;
+  --gridline: rgba(20, 40, 80, .06); --watermark: rgba(20, 40, 80, .06);
+  --glow-up: 0 6px 18px rgba(10, 157, 85, .28); --glow-dn: 0 6px 18px rgba(217, 43, 69, .28);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 16px 40px -18px rgba(20, 40, 80, .25);
+  --aur1: rgba(10, 157, 85, .12); --aur2: rgba(29, 127, 214, .13); --aur3: rgba(106, 78, 224, .10);
+}
+/* animated aurora + grid behind everything */
+body { background: var(--bg); isolation: isolate; }
+body::before, body::after { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none; }
+body::before {
+  background: radial-gradient(40% 35% at 15% 20%, var(--aur1), transparent 70%), radial-gradient(35% 40% at 85% 15%, var(--aur2), transparent 70%),
+    radial-gradient(45% 40% at 60% 95%, var(--aur3), transparent 70%);
+  filter: blur(30px); animation: aurora 26s ease-in-out infinite alternate;
+}
+body::after {
+  inset: 0; opacity: .5;
+  background-image: linear-gradient(var(--line2) 1px, transparent 1px), linear-gradient(90deg, var(--line2) 1px, transparent 1px);
+  background-size: 44px 44px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%);
+}
+@keyframes aurora { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(4%, -3%) rotate(6deg); } 100% { transform: translate(-3%, 4%) rotate(-4deg); } }
+
+/* glass surfaces */
+#top, #mobNav, #ticker { backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); }
+#top { background: var(--header); border-bottom: 1px solid var(--line); position: relative; z-index: 20; }
+#top::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--up), var(--blue), var(--violet), transparent); opacity: .55; }
+#ticker { background: color-mix(in srgb, var(--panel) 60%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+#headline { background: transparent; }
+.panel { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); }
+#trade, .psum > div, .facts > div, .posRow, .ni, .biz, .rival, .ach, .ul, .lp, .codeBox { backdrop-filter: blur(6px); }
+.box, #moreMenu { background: color-mix(in srgb, var(--panel) 92%, var(--bg)); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); border: 1px solid var(--line); }
+
+/* brand + big numbers */
+.brand { font-weight: 800; background: linear-gradient(100deg, var(--text) 10%, var(--up) 45%, var(--blue) 80%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(34, 229, 139, .25)); }
+.brand b { color: inherit; }
+#nw { font-weight: 800; background: linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 60%, var(--blue))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#nw.flashUp { animation: nwUp .7s; } #nw.flashDn { animation: nwDn .7s; }
+@keyframes nwUp { 30% { filter: drop-shadow(0 0 10px var(--up)); transform: scale(1.04); } }
+@keyframes nwDn { 30% { filter: drop-shadow(0 0 10px var(--dn)); transform: scale(.98); } }
+.dayBar i { background: linear-gradient(90deg, var(--gold), #ff9a3c); box-shadow: 0 0 8px var(--gold); }
+.speed { background: var(--card); border: 1px solid var(--line2); }
+.speed button.on, button.on, .tabs button.on, #mobNav button.on, body.showFilt #fToggle {
+  background: linear-gradient(135deg, var(--blue), var(--violet)); color: #fff; border-color: transparent; box-shadow: 0 4px 16px -4px color-mix(in srgb, var(--blue) 70%, transparent);
+}
+
+/* company header + chart */
+.coEm { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
+.coTitle h2 { font-weight: 800; letter-spacing: -.02em; }
+.coPx b { font-weight: 800; letter-spacing: -.02em; }
+.coPx b.up { text-shadow: var(--glow-up); } .coPx b.dn { text-shadow: var(--glow-dn); }
+#chart {
+  border: 1px solid var(--line);
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 60%), linear-gradient(180deg, var(--card), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+#recenter { background: color-mix(in srgb, var(--panel) 80%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 999px; }
+
+/* stock list */
+.row { border-bottom-color: var(--line2); position: relative; }
+.row:hover { background: linear-gradient(90deg, var(--card2), transparent); }
+.row.sel { background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 22%, transparent), transparent 80%); box-shadow: inset 3px 0 0 var(--blue), inset 0 0 0 1px color-mix(in srgb, var(--blue) 18%, transparent); }
+.row canvas { width: 52px; height: 26px; }
+.row .ch { border-radius: 7px; padding: 3px 4px; text-align: center; }
+.row .ch.up { background: var(--upbg); } .row .ch.dn { background: var(--dnbg); }
+
+/* trade box + action buttons */
+#trade { background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line); }
+button.big { position: relative; overflow: hidden; letter-spacing: .02em; }
+button.big::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s var(--ease); }
+button.big:hover:not(:disabled)::after { transform: translateX(120%); }
+.buy, .call { background: linear-gradient(180deg, color-mix(in srgb, var(--up) 85%, #fff), var(--up) 45%, color-mix(in srgb, var(--up) 75%, #000)); color: var(--onUp); box-shadow: var(--glow-up), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.sell, .put, .sellbtn { background: linear-gradient(180deg, color-mix(in srgb, var(--dn) 85%, #fff), var(--dn) 45%, color-mix(in srgb, var(--dn) 75%, #000)); color: #fff; box-shadow: var(--glow-dn), inset 0 1px 0 rgba(255, 255, 255, .3); }
+button.closeAll { background: var(--dnbg); }
+input, select { background: var(--input); border-color: var(--line); }
+
+/* cards */
+.posRow, .ni, .life { border-left-width: 3px; }
+.posRow.up, .ni.up { background: linear-gradient(90deg, var(--upbg), var(--card) 60%); }
+.posRow.dn, .ni.dn { background: linear-gradient(90deg, var(--dnbg), var(--card) 60%); }
+.psum > div, .facts > div { background: linear-gradient(180deg, var(--card2), var(--card)); border-color: var(--line); }
+.psum b, .facts b { font-weight: 700; }
+.biz.owned { box-shadow: 0 0 0 1px var(--up), 0 0 24px -8px var(--up); }
+.rival.me { box-shadow: 0 0 24px -8px var(--gold); background: linear-gradient(90deg, var(--goldbg), var(--card)); }
+.ach.got { box-shadow: 0 0 20px -10px var(--gold); background: linear-gradient(135deg, var(--goldbg), var(--card)); }
+.bar i { background: linear-gradient(90deg, var(--gold), #ff9a3c); box-shadow: 0 0 8px var(--gold); }
+
+/* breaking news + toasts */
+#breaking.neg { background: linear-gradient(135deg, #ff3d57, #a5102a); box-shadow: 0 0 0 1px rgba(255, 255, 255, .15) inset, 0 16px 50px rgba(255, 61, 87, .55); }
+#breaking.pos { background: linear-gradient(135deg, #1fd17a, #067a42); box-shadow: 0 0 0 1px rgba(255, 255, 255, .15) inset, 0 16px 50px rgba(0, 200, 110, .5); }
+.toast.good { box-shadow: 0 12px 32px rgba(0, 0, 0, .25), inset 3px 0 0 var(--up); }
+.toast.bad { box-shadow: 0 12px 32px rgba(0, 0, 0, .25), inset 3px 0 0 var(--dn); }
+.toast.ach { box-shadow: 0 12px 32px rgba(0, 0, 0, .25), inset 3px 0 0 var(--gold); }
+
+/* floating P&L after a sale */
+.pnlBurst { position: fixed; z-index: 58; pointer-events: none; transform: translate(-50%, -50%); font-size: 40px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; animation: burst 1.6s var(--ease) forwards; }
+.pnlBurst.up { color: var(--up); text-shadow: 0 0 24px var(--up), 0 2px 0 rgba(0, 0, 0, .3); }
+.pnlBurst.dn { color: var(--dn); text-shadow: 0 0 24px var(--dn), 0 2px 0 rgba(0, 0, 0, .3); }
+@keyframes burst { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 30% { transform: translate(-50%, -55%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
+
+/* scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; } ::-webkit-scrollbar-track { background: transparent; }
+
+/* keep phone layout edge-to-edge */
+@media (max-width: 600px) {
+  .panel { border-left: 0; border-right: 0; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--panel) 50%, transparent); }
+  #trade { background: transparent; border: 0; }
+  #trade .btns:not(.opt), #mobNav { background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .pnlBurst { font-size: 30px; }
+  body::after { background-size: 32px 32px; }
+}
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }

@@ -167,6 +167,7 @@ function closePos(key, qty, reason) {
   const verb = reason || (p.side > 0 ? 'Sold' : 'Covered');
   toast(`${verb} ${qty} ${p.sym}`, pnl >= 0 ? 'good' : 'bad', `@ ${px(c.p)} · P&L <b class="${cls(pnl)}">${pnl >= 0 ? '+' : ''}${money(pnl)}</b>`, reason ? undefined : pnl >= 0 ? '✓' : '▼');
   if (pnl > 0) { SND.win(); if (pnl >= m) confetti(); } else SND.lose();
+  if (!reason) pnlBurst(pnl);
   return pnl;
 }
 
@@ -830,6 +831,15 @@ function breaking(text, sent) {
   clearTimeout(breaking.tm); breaking.tm = setTimeout(() => { b.hidden = true; }, 3200);
   SND.alarm();
 }
+function pnlBurst(pnl) {
+  if (quiet) return;
+  const r = ($('#chart').offsetParent ? $('#chart') : $('#nw')).getBoundingClientRect();
+  const b = document.createElement('div');
+  b.className = 'pnlBurst ' + (pnl >= 0 ? 'up' : 'dn');
+  b.textContent = (pnl >= 0 ? '+' : '') + money(pnl);
+  b.style.left = r.left + r.width / 2 + 'px'; b.style.top = r.top + r.height * 0.4 + 'px';
+  document.body.appendChild(b); setTimeout(() => b.remove(), 1600);
+}
 function shake() { document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 600); }
 function confetti() {
   if (quiet) return;
@@ -901,14 +911,15 @@ function buildUI() {
   if (window.LightweightCharts && !chart) {
     chart = LightweightCharts.createChart($('#chart'), {
       autoSize: true,
-      layout: { background: { color: '#0d121b' }, textColor: '#c9d4e3', fontSize: 12, fontFamily: 'Inter, system-ui, sans-serif' },
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: '#c9d4e3', fontSize: 12, fontFamily: 'Inter, system-ui, sans-serif' },
+      watermark: { visible: true, text: '', fontSize: 64, fontStyle: '800', fontFamily: 'Inter, system-ui, sans-serif', horzAlign: 'center', vertAlign: 'center' },
       grid: { vertLines: { color: '#182131' }, horzLines: { color: '#182131' } },
       timeScale: { timeVisible: true, borderColor: '#26324a', tickMarkFormatter: t => gLabel(t), rightOffset: 4 },
       rightPriceScale: { borderColor: '#26324a' },
       localization: { timeFormatter: t => gLabel(t), priceFormatter: p => '₹' + p.toFixed(2) },
-      crosshair: { mode: 1, ...(matchMedia('(pointer: coarse)').matches && { vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }) },
+      crosshair: { mode: 1, vertLine: { style: 3, labelBackgroundColor: '#4fb3f7' }, horzLine: { style: 3, labelBackgroundColor: '#4fb3f7' }, ...(matchMedia('(pointer: coarse)').matches && { vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }) },
     });
-    series = chart.addCandlestickSeries({ upColor: '#00e676', downColor: '#ff3d57', borderVisible: false, wickUpColor: '#00e676', wickDownColor: '#ff3d57' });
+    series = chart.addCandlestickSeries({ upColor: '#00e676', downColor: '#ff3d57', borderVisible: false, wickUpColor: '#00e676', wickDownColor: '#ff3d57', priceLineStyle: 2 });
   } else if (!chart) $('#chart').innerHTML = '<p class="muted pad">Chart library failed to load (offline?). Trading still works.</p>';
   applyTheme();
   applyFilter();
@@ -922,8 +933,9 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]').content = v('--header');
   if (chart) {
     chart.applyOptions({
-      layout: { background: { color: v('--panel') }, textColor: v('--muted') },
-      grid: { vertLines: { color: v('--line2') }, horzLines: { color: v('--line2') } },
+      layout: { background: { type: 'solid', color: 'transparent' }, textColor: v('--muted') },
+      grid: { vertLines: { color: v('--gridline') }, horzLines: { color: v('--gridline') } },
+      watermark: { color: v('--watermark') },
       timeScale: { borderColor: v('--line') }, rightPriceScale: { borderColor: v('--line') },
     });
     series.applyOptions({ upColor: COL.up, downColor: COL.dn, wickUpColor: COL.up, wickDownColor: COL.dn });
@@ -936,7 +948,7 @@ function addRow(c) {
   r.className = 'row'; r.dataset.act = 'sel:' + c.sym;
   r.innerHTML = `<button class="star" data-act="star:${c.sym}" title="Watchlist">☆</button>
     <div class="nm"><b>${c.em} ${c.sym}</b> <span>${COUNTRIES[c.cc][0]}</span><small>${esc(c.name)}</small><button class="qClose" data-act="closeSym:${c.sym}" title="Close all positions">✕ Close</button></div>
-    <canvas width="52" height="26"></canvas><div class="px"></div><div class="ch"></div>`;
+    <canvas width="104" height="52"></canvas><div class="px"></div><div class="ch"></div>`;
   c._row = r; c._cv = r.querySelector('canvas'); c._px = r.querySelector('.px'); c._ch = r.querySelector('.ch'); c._st = r.querySelector('.star');
   $('#list').appendChild(r);
 }
@@ -973,6 +985,7 @@ function select(sym) {
     const n = c.candles.length + 1;
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 3 });
     chartSym = sym; updateEntryLine();
+    chart.applyOptions({ watermark: { text: sym } });
   }
   render(true);
 }
@@ -1068,10 +1081,14 @@ function render(force) {
 function drawSpark(c) {
   const cv = c._cv, x = cv.getContext('2d'), pts = c.candles.slice(-30).map(k => k[4]).concat(c.p);
   const mn = Math.min(...pts), mx = Math.max(...pts), w = cv.width, h = cv.height;
+  const col = c.p >= c.open ? COL.up : COL.dn;
+  const line = () => { x.beginPath(); pts.forEach((p, i) => { const X = i / (pts.length - 1) * w, Y = h - 4 - (p - mn) / ((mx - mn) || 1) * (h - 8); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); };
   x.clearRect(0, 0, w, h);
-  x.strokeStyle = c.p >= c.open ? COL.up : COL.dn; x.lineWidth = 1.5; x.beginPath();
-  pts.forEach((p, i) => { const X = i / (pts.length - 1) * w, Y = h - 2 - (p - mn) / ((mx - mn) || 1) * (h - 4); i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
-  x.stroke();
+  line(); x.lineTo(w, h); x.lineTo(0, h); x.closePath();
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, col + '55'); g.addColorStop(1, col + '00');
+  x.fillStyle = g; x.fill();
+  line(); x.strokeStyle = col; x.lineWidth = 2.6; x.lineJoin = 'round'; x.shadowColor = col; x.shadowBlur = 6; x.stroke(); x.shadowBlur = 0;
+  x.fillStyle = col; x.beginPath(); x.arc(w - 3, h - 4 - (c.p - mn) / ((mx - mn) || 1) * (h - 8), 3, 0, 7); x.fill();
 }
 
 function ratingLabel(r) { return r > 0.08 ? '🟢 STRONG BUY' : r > 0.025 ? '🟢 BUY' : r < -0.08 ? '🔴 STRONG SELL' : r < -0.025 ? '🔴 SELL' : '🟡 HOLD'; }
